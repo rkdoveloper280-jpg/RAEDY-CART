@@ -335,45 +335,89 @@ class _SideDrawerState extends State<SideDrawer> {
             const Divider(color: Colors.white30, indent: 16, endIndent: 16),
 
             // Support Links
-            _buildTile(FontAwesomeIcons.whatsapp, 'WhatsApp Support', () {
-              _launchURL('https://wa.me/917222986276');
-            }, iconColor: Colors.green),
+            _buildTile(
+              FontAwesomeIcons.whatsapp,
+              'WhatsApp Support',
+              () {},
+              iconColor: Colors.green,
+            ),
             _buildTile(
               FontAwesomeIcons.telegram,
               'Telegram – Contact Us',
-              () {
-                _launchURL('http://t.me/battlelobbycustomersupport');
-              },
+              () {},
               iconColor: Colors.blue,
             ),
-            _buildTile(FontAwesomeIcons.envelope, 'Email Support', () {
-              _launchURL('mailto:battlelobby.help@gmail.com');
-            }, iconColor: Colors.orange),
+            _buildTile(
+              FontAwesomeIcons.envelope,
+              'Email Support',
+              () {},
+              iconColor: Colors.orange,
+            ),
 
             const Divider(color: Colors.white30, indent: 16, endIndent: 16),
 
             // Socials
-            _buildTile(FontAwesomeIcons.instagram, 'Instagram', () {
-              _launchURL('https://www.instagram.com/battlelobby_official');
-            }, iconColor: Colors.pink),
-            _buildTile(FontAwesomeIcons.youtube, 'YouTube', () {
-              _launchURL('https://youtube.com/@nexxer0999h');
-            }, iconColor: Colors.red),
+            _buildTile(
+              FontAwesomeIcons.instagram,
+              'Instagram',
+              () {},
+              iconColor: Colors.pink,
+            ),
+            _buildTile(
+              FontAwesomeIcons.youtube,
+              'YouTube',
+              () {},
+              iconColor: Colors.red,
+            ),
 
             _buildTile(FontAwesomeIcons.envelopeOpenText, 'Contact Us', () {
               _showGradientDialog(
                 title: 'Contact Us',
                 content:
-                    'For help, email: battlelobby.help@gmail.com\n\nPolicy Versions:\n• Privacy v$privacyPolicyVersion\n• Terms v$termsConditionsVersion\n• Refund v$refundPolicyVersion',
+                    '\n\nPolicy Versions:\n• Privacy v$privacyPolicyVersion\n• Terms v$termsConditionsVersion\n• Refund v$refundPolicyVersion',
               );
             }),
-            _buildTile(FontAwesomeIcons.gamepad, '🕹 About Us', () {
-              _showGradientDialog(
-                title: '🕹 About Us',
-                content:
-                    'Battle Lobby is your ultimate eSports companion app.\n\nApp Version: 1.0.0\nPrivacy v$privacyPolicyVersion | Terms v$termsConditionsVersion | Refund v$refundPolicyVersion',
-              );
-            }),
+            _buildTile(
+              FontAwesomeIcons.cartShopping,
+              '🛒 About Ready Kart',
+              () {
+                _showGradientDialog(
+                  title: '🛒 About Ready Kart',
+                  content:
+                      '''
+At Ready Kart, we believe shopping should be fast, reliable, and effortless.
+We’re a next-generation delivery platform built to bring your daily essentials, lifestyle products, and unique finds straight to your doorstep — faster than ever.
+
+Our mission is simple:
+to connect customers with trusted sellers and ensure every order is delivered with care, speed, and satisfaction. Whether it’s groceries, gadgets, or gifts, Ready Kart is your all-in-one destination for everything you need.
+
+⸻
+
+🚀 Why Choose Ready Kart
+• Quick & Reliable Delivery — Your time matters. We ensure lightning-fast deliveries with real-time order tracking.
+• Trusted Vendors — Every product comes from verified and quality-checked partners.
+• Customer-First Support — Our support team is always ready to help you 24/7.
+• Smart Shopping Experience — Easy navigation, secure payments, and personalized recommendations.
+
+⸻
+
+❤ Our Promise
+
+We’re more than just a delivery service — we’re a community that values trust, transparency, and teamwork.
+Behind every order is a team of dedicated riders, partners, and developers working to make your experience better every day.
+
+⸻
+
+🌍 Join the Ready Kart Family
+
+Be part of our journey as we grow across cities, empowering local businesses and redefining convenience for everyone.
+
+App Version: 1.0.0
+Privacy v$privacyPolicyVersion | Terms v$termsConditionsVersion | Refund v$refundPolicyVersion
+''',
+                );
+              },
+            ),
 
             const Divider(color: Colors.white30, indent: 16, endIndent: 16),
 
