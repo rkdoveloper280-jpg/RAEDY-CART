@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -6,11 +8,130 @@ import 'package:ready_cart/pages/cart_tab.dart';
 import 'package:ready_cart/pages/widgets/cart_manager.dart';
 import 'package:ready_cart/pages/widgets/similar_products_inline.dart';
 
+// ---------------------------------------------------------
+// FULL SCREEN IMAGE VIEWER WIDGET
+// ---------------------------------------------------------
+class FullScreenImageViewer extends StatefulWidget {
+  final List<String> images;
+  final int startIndex;
+
+  const FullScreenImageViewer({
+    super.key,
+    required this.images,
+    required this.startIndex,
+  });
+
+  @override
+  State<FullScreenImageViewer> createState() => _FullScreenImageViewerState();
+}
+
+class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
+  late PageController _controller;
+  int _currentIndex = 0;
+  Timer? _slider;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = PageController(initialPage: widget.startIndex);
+    _currentIndex = widget.startIndex;
+    _startAutoSlide();
+  }
+
+  void _startAutoSlide() {
+    _slider?.cancel();
+    if (widget.images.length <= 1) return;
+
+    _slider = Timer.periodic(const Duration(seconds: 2), (_) {
+      if (!mounted) return;
+      int nextIndex = (_currentIndex + 1) % widget.images.length;
+
+      _controller.animateToPage(
+        nextIndex,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeInOut,
+      );
+
+      setState(() => _currentIndex = nextIndex);
+    });
+  }
+
+  @override
+  void dispose() {
+    _slider?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+
+      body: Stack(
+        children: [
+          PageView.builder(
+            controller: _controller,
+            itemCount: widget.images.length,
+            onPageChanged: (i) => setState(() => _currentIndex = i),
+            itemBuilder: (_, i) {
+              return Center(
+                child: CachedNetworkImage(
+                  imageUrl: widget.images[i],
+                  fit: BoxFit.contain,
+                ),
+              );
+            },
+          ),
+
+          Positioned(
+            top: 40,
+            right: 20,
+            child: IconButton(
+              icon: const Icon(Icons.close, color: Colors.white, size: 32),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ),
+
+          Positioned(
+            bottom: 20,
+            left: 0,
+            right: 0,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(
+                widget.images.length,
+                    (index) => AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  width: _currentIndex == index ? 14 : 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: _currentIndex == index ? Colors.white : Colors.grey,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------
+// MAIN PRODUCT PAGE
+// ---------------------------------------------------------
 class ProductDetailsPage extends StatefulWidget {
   final Map<String, dynamic>? product;
   final String productId;
 
-  const ProductDetailsPage({super.key, this.product, required this.productId});
+  const ProductDetailsPage({
+    super.key,
+    this.product,
+    required this.productId,
+  });
 
   @override
   State<ProductDetailsPage> createState() => _ProductDetailsPageState();
@@ -22,8 +143,10 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
 
   Map<String, dynamic>? product;
   List<String> imageUrls = [];
+
+  final PageController _pageController = PageController();
   int _currentImageIndex = 0;
-  Timer? _autoSlideTimer;
+  Timer? _autoSlider;
 
   @override
   void initState() {
@@ -35,7 +158,8 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
   @override
   void dispose() {
     cartManager.removeListener(_update);
-    _autoSlideTimer?.cancel();
+    _pageController.dispose();
+    _autoSlider?.cancel();
     super.dispose();
   }
 
@@ -46,11 +170,14 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
       final String id = widget.productId.isNotEmpty
           ? widget.productId
           : widget.product?['id'] ?? '';
+
       if (id.isEmpty) {
         setState(() => product = widget.product);
         return;
       }
+
       final doc = await _db.collection('products').doc(id).get();
+
       if (doc.exists) {
         setState(() {
           product = {...doc.data()!, 'id': id};
@@ -62,34 +189,29 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
           imageUrls = List<String>.from(widget.product?['imageUrls'] ?? []);
         });
       }
-      _startAutoSlider();
-    } catch (e) {
+
+      _startAutoSlide();
+    } catch (_) {
       setState(() => product = widget.product);
     }
   }
 
-  void _startAutoSlider() {
-    _autoSlideTimer?.cancel();
+  void _startAutoSlide() {
+    _autoSlider?.cancel();
     if (imageUrls.isEmpty) return;
-    _autoSlideTimer = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (mounted) {
-        setState(() {
-          _currentImageIndex = (_currentImageIndex + 1) % imageUrls.length;
-        });
-      }
-    });
-  }
 
-  void _onImageTap(TapUpDetails details, double width) {
-    if (imageUrls.isEmpty) return;
-    final dx = details.localPosition.dx;
-    setState(() {
-      if (dx < width / 2) {
-        _currentImageIndex =
-            (_currentImageIndex - 1 + imageUrls.length) % imageUrls.length;
-      } else {
-        _currentImageIndex = (_currentImageIndex + 1) % imageUrls.length;
-      }
+    _autoSlider = Timer.periodic(const Duration(seconds: 2), (_) {
+      if (!mounted) return;
+
+      int nextIndex = (_currentImageIndex + 1) % imageUrls.length;
+
+      _pageController.animateToPage(
+        nextIndex,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeInOut,
+      );
+
+      setState(() => _currentImageIndex = nextIndex);
     });
   }
 
@@ -97,9 +219,9 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
   Widget build(BuildContext context) {
     if (product == null) {
       return const Scaffold(
-        backgroundColor: Color(0xFF0A0F1C),
+        backgroundColor: Color(0xFFF5F6FA),
         body: Center(
-          child: CircularProgressIndicator(color: Colors.cyanAccent),
+          child: CircularProgressIndicator(color: Colors.cyan),
         ),
       );
     }
@@ -112,316 +234,317 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
     final isOutOfStock = stock <= 0;
     final inCart = cartManager.cart.containsKey(id);
 
-    final isWide = MediaQuery.of(context).size.width > 800;
-
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0F1C),
+      backgroundColor: const Color(0xFFF5F6FA),
+
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
+        backgroundColor: Colors.white,
+        elevation: 1,
         title: Text(
           title,
           style: const TextStyle(
-            color: Colors.cyanAccent,
-            fontWeight: FontWeight.bold,
+            color: Color(0xFF263238),
+            fontWeight: FontWeight.w700,
           ),
         ),
-        iconTheme: const IconThemeData(color: Colors.cyanAccent),
+        iconTheme: const IconThemeData(color: Color(0xFF263238)),
+        centerTitle: true,
       ),
+
       body: LayoutBuilder(
         builder: (context, constraints) {
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1100),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    // 🖼 Product Box
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.04),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.white12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.2),
-                            blurRadius: 8,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: isWide
-                          ? Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(child: _buildImageSection(context)),
-                                Expanded(
-                                  child: _buildDetailsSection(
-                                    id,
-                                    title,
-                                    price,
-                                    qty,
-                                    isOutOfStock,
-                                    inCart,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Column(
-                              children: [
-                                _buildImageSection(context),
-                                _buildDetailsSection(
-                                  id,
-                                  title,
-                                  price,
-                                  qty,
-                                  isOutOfStock,
-                                  inCart,
-                                ),
-                              ],
-                            ),
-                    ),
+          bool isDesktop = constraints.maxWidth > 900;
 
-                    const SizedBox(height: 30),
-
-                    // 🔄 Similar Products
-                    if (product?['categoryId'] != null)
-                      SimilarProductsInline(
-                        categoryId: product!['categoryId'],
-                        currentProductId: id,
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-
-      // 🧾 Bottom Cart Summary
-      bottomNavigationBar: AnimatedBuilder(
-        animation: cartManager,
-        builder: (context, _) {
-          if (cartManager.cart.isEmpty) return const SizedBox.shrink();
-          return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.1),
-              border: const Border(top: BorderSide(color: Colors.white24)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
               children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.shopping_cart_outlined,
-                      color: Colors.cyanAccent,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      "${cartManager.totalItems} items",
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      "₹${cartManager.totalPrice.toStringAsFixed(2)}",
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.cyanAccent,
-                      ),
-                    ),
-                  ],
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.cyanAccent,
-                    foregroundColor: Colors.black,
-                  ),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const CartTab()),
-                    );
-                  },
-                  child: const Text("View Cart"),
+                if (isDesktop)
+                  _buildDesktopLayout(id, title, price, qty, isOutOfStock, inCart)
+                else
+                  _buildMobileLayout(id, title, price, qty, isOutOfStock, inCart),
+
+                const SizedBox(height: 30),
+
+                SimilarProductsInline(
+                  categoryId: product!['categoryId'],
+                  currentProductId: id,
                 ),
               ],
             ),
           );
         },
       ),
+
+      bottomNavigationBar: _buildCartSummary(),
     );
   }
 
-  // 🖼 Image Section (Square Box Style)
-  Widget _buildImageSection(BuildContext context) {
-    return GestureDetector(
-      onTapUp: (d) => _onImageTap(d, MediaQuery.of(context).size.width),
-      child: AspectRatio(
-        aspectRatio: 8 / 6, // square-like ratio for clarity
-        child: Container(
-          margin: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
+  // DESKTOP LAYOUT
+  Widget _buildDesktopLayout(
+      String id, String title, double price, String qty, bool isOutOfStock, bool inCart) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 4,
+          child: _buildImageSlider(height: 280),
+        ),
+        const SizedBox(width: 25),
+        Expanded(
+          flex: 5,
+          child: _buildDetailsSection(id, title, price, qty, isOutOfStock, inCart),
+        ),
+      ],
+    );
+  }
+
+  // MOBILE LAYOUT
+  Widget _buildMobileLayout(
+      String id, String title, double price, String qty, bool isOutOfStock, bool inCart) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildImageSlider(height: 250),
+        const SizedBox(height: 20),
+        _buildDetailsSection(id, title, price, qty, isOutOfStock, inCart),
+      ],
+    );
+  }
+
+  // IMAGE SLIDER WITH FULLSCREEN BUTTON
+  Widget _buildImageSlider({required double height}) {
+    return Container(
+      height: height,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Stack(
+        children: [
+          // Slider
+          ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            color: Colors.grey[900],
-            border: Border.all(color: Colors.white10),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.3),
-                blurRadius: 6,
-                offset: const Offset(0, 3),
+            child: PageView.builder(
+              controller: _pageController,
+              itemCount: imageUrls.length,
+              onPageChanged: (i) => setState(() => _currentImageIndex = i),
+              itemBuilder: (_, i) => CachedNetworkImage(
+                imageUrl: imageUrls[i],
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+
+          // FULL SCREEN ICON
+          Positioned(
+            top: 10,
+            right: 10,
+            child: InkWell(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => FullScreenImageViewer(
+                      images: imageUrls,
+                      startIndex: _currentImageIndex,
+                    ),
+                  ),
+                );
+              },
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(
+                  Icons.fullscreen,
+                  color: Colors.white,
+                  size: 26,
+                ),
+              ),
+            ),
+          ),
+
+          // Indicator
+          Positioned(
+            bottom: 10,
+            left: 0,
+            right: 0,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(
+                imageUrls.length,
+                    (index) => AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  width: _currentImageIndex == index ? 14 : 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color:
+                    _currentImageIndex == index ? Colors.cyan : Colors.grey,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // DETAILS SECTION
+  Widget _buildDetailsSection(
+      String id, String title, double price, String qty, bool isOutOfStock, bool inCart) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF263238),
+                  ),
+                ),
+              ),
+              Text(
+                "₹${price.toStringAsFixed(2)}",
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.cyan,
+                ),
               ),
             ],
           ),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(
-            alignment: Alignment.bottomCenter,
+          const SizedBox(height: 15),
+
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              if (imageUrls.isNotEmpty)
-                CachedNetworkImage(
-                  imageUrl: imageUrls[_currentImageIndex],
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  height: double.infinity,
-                )
-              else
-                const Icon(Icons.image, color: Colors.white30, size: 60),
-              if (imageUrls.length > 1)
-                Positioned(
-                  bottom: 8,
-                  child: Row(
-                    children: List.generate(
-                      imageUrls.length,
-                      (index) => Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        width: _currentImageIndex == index ? 10 : 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: _currentImageIndex == index
-                              ? Colors.cyanAccent
-                              : Colors.white24,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                    ),
-                  ),
+              Text(
+                qty,
+                style: const TextStyle(
+                  color: Color(0xFF607D8B),
+                  fontSize: 16,
                 ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child:
+                isOutOfStock ? _buildOutOfStockButton() : _buildCartButton(id, inCart),
+              ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOutOfStockButton() {
+    return Container(
+      height: 44,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.redAccent),
+        color: Colors.redAccent.withOpacity(0.15),
+      ),
+      child: const Text(
+        "Out of Stock",
+        style: TextStyle(
+          color: Colors.redAccent,
+          fontWeight: FontWeight.bold,
+          fontSize: 14,
         ),
       ),
     );
   }
 
-  // 🧾 Details Section
-  Widget _buildDetailsSection(
-    String id,
-    String title,
-    double price,
-    String qty,
-    bool isOutOfStock,
-    bool inCart,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(qty, style: const TextStyle(color: Colors.white70)),
-          const SizedBox(height: 10),
-          Text(
-            "₹${price.toStringAsFixed(2)}",
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Colors.cyanAccent,
-            ),
-          ),
-          const SizedBox(height: 20),
+  Widget _buildCartButton(String id, bool inCart) {
+    return SizedBox(
+      height: 44,
+      child: ElevatedButton.icon(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.cyan,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+        icon: const Icon(Icons.shopping_cart_outlined),
+        label: Text(
+          inCart ? "View Cart" : "Add to Cart",
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        onPressed: () {
+          if (!inCart) {
+            cartManager.addToCart(id, {...product!, 'id': id});
+            ScaffoldMessenger.of(context)
+                .showSnackBar(const SnackBar(content: Text("Added to cart!")));
+          } else {
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const CartTab()));
+          }
+        },
+      ),
+    );
+  }
 
-          // 🛒 Cart Button
-          if (isOutOfStock)
-            Container(
-              alignment: Alignment.center,
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.redAccent.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.redAccent),
-              ),
-              child: const Text(
-                "Out of Stock",
-                style: TextStyle(
-                  color: Colors.redAccent,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            )
-          else
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.cyanAccent,
-                foregroundColor: Colors.black,
-                minimumSize: const Size(double.infinity, 48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              icon: const Icon(Icons.shopping_cart_outlined),
-              label: Text(
-                inCart ? "View Cart" : "Add to Cart",
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              onPressed: () {
-                if (!inCart) {
-                  cartManager.addToCart(id, {...product!, 'id': id});
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text("✅ Added to cart successfully!"),
+  Widget _buildCartSummary() {
+    return AnimatedBuilder(
+      animation: cartManager,
+      builder: (_, __) {
+        if (cartManager.cart.isEmpty) return const SizedBox.shrink();
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: const BoxDecoration(color: Colors.white),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.shopping_cart_outlined, color: Colors.cyan),
+                  const SizedBox(width: 8),
+                  Text("${cartManager.totalItems} items"),
+                  const SizedBox(width: 12),
+                  Text(
+                    "₹${cartManager.totalPrice.toStringAsFixed(2)}",
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.cyan,
                     ),
-                  );
-                } else {
+                  ),
+                ],
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.cyan,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const CartTab()),
                   );
-                }
-              },
-            ),
-
-          const SizedBox(height: 24),
-
-          // 📝 Description
-          const Text(
-            "Description",
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
+                },
+                child: const Text("View Cart"),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            product?['description'] ?? 'No description available.',
-            style: const TextStyle(color: Colors.white70, height: 1.4),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

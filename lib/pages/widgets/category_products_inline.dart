@@ -7,16 +7,16 @@ import 'cart_manager.dart';
 
 class CategoryProductsInline extends StatelessWidget {
   final String categoryId;
+
   const CategoryProductsInline({super.key, required this.categoryId});
 
   @override
   Widget build(BuildContext context) {
     final cartManager = CartManager();
+
     final prods = FirebaseFirestore.instance
         .collection('products')
         .where('categoryId', isEqualTo: categoryId);
-
-    final isWide = MediaQuery.of(context).size.width > 900;
 
     return AnimatedBuilder(
       animation: cartManager,
@@ -25,77 +25,82 @@ class CategoryProductsInline extends StatelessWidget {
           stream: prods.snapshots(),
           builder: (context, snap) {
             if (!snap.hasData) {
-              return const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(16),
-                  child: CircularProgressIndicator(color: Colors.cyanAccent),
+              return const SizedBox(
+                height: 200,
+                child: Center(
+                  child: CircularProgressIndicator(color: Colors.cyan),
                 ),
               );
             }
 
             final docs = snap.data!.docs;
+
             if (docs.isEmpty) {
-              return const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(12),
+              return const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(
                   child: Text(
                     "No products found in this category.",
-                    style: TextStyle(color: Colors.white70),
+                    style: TextStyle(color: Colors.black54),
                   ),
                 ),
               );
             }
 
             return Padding(
-              padding: const EdgeInsets.all(12.0),
-              child: GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: docs.length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: isWide ? 4 : 2,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 0.65,
-                ),
-                itemBuilder: (context, i) {
-                  final d = docs[i].data() as Map<String, dynamic>;
-                  final id = docs[i].id;
+              padding: const EdgeInsets.all(10),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isDesktop = constraints.maxWidth > 900;
+                  final cross = isDesktop ? 4 : 2;
+                  final aspect = isDesktop ? 0.95 : 0.68;
 
-                  final img =
-                      d['imageUrl'] ??
-                      ((d['imageUrls']?.isNotEmpty ?? false)
-                          ? d['imageUrls'][0]
-                          : '');
-                  final title = d['name'] ?? '';
-                  final price = d['price']?.toString() ?? '0';
-                  final qty = d['quantity']?.toString() ?? '';
-
-                  final stock =
-                      int.tryParse(d['stock']?.toString() ?? '0') ?? 0;
-                  final inCart = cartManager.cart.containsKey(id);
-                  final cartQty = inCart
-                      ? cartManager.cart[id]!['qty'] as int
-                      : 0;
-
-                  return _ProductCard(
-                    img: img,
-                    title: title,
-                    qty: qty,
-                    price: price,
-                    inCart: inCart,
-                    cartQty: cartQty,
-                    availableStock: stock,
-                    onAddToCart: () => cartManager.addToCart(id, d),
-                    onRemoveFromCart: () => cartManager.removeFromCart(id),
-                    onViewCart: () => _viewCart(context),
-                    onTapProduct: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            ProductDetailsPage(product: d, productId: id),
-                      ),
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: docs.length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: cross,
+                      childAspectRatio: aspect,
+                      mainAxisSpacing: 14,
+                      crossAxisSpacing: 14,
                     ),
+                    itemBuilder: (context, i) {
+                      final d = docs[i].data() as Map<String, dynamic>;
+                      final id = docs[i].id;
+
+                      final img = d['imageUrl'] ??
+                          ((d['imageUrls']?.isNotEmpty ?? false)
+                              ? d['imageUrls'][0]
+                              : '');
+
+                      final title = d['name'] ?? '';
+                      final price = d['price']?.toString() ?? '0';
+                      final qty = d['quantity']?.toString() ?? '';
+                      final stock =
+                          int.tryParse(d['stock']?.toString() ?? '0') ?? 0;
+
+                      return _ProductCard(
+                        img: img,
+                        title: title,
+                        qty: qty,
+                        price: price,
+                        inCart: cartManager.cart.containsKey(id),
+                        availableStock: stock,
+                        onAddToCart: () => cartManager.addToCart(id, d),
+                        onViewCart: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const CartTab()),
+                        ),
+                        onTapProduct: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                ProductDetailsPage(product: d, productId: id),
+                          ),
+                        ),
+                      );
+                    },
                   );
                 },
               ),
@@ -105,19 +110,13 @@ class CategoryProductsInline extends StatelessWidget {
       },
     );
   }
-
-  void _viewCart(BuildContext context) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const CartTab()));
-  }
 }
 
 class _ProductCard extends StatelessWidget {
   final String img, title, qty, price;
   final bool inCart;
-  final int cartQty;
   final int availableStock;
   final VoidCallback onAddToCart;
-  final VoidCallback onRemoveFromCart;
   final VoidCallback onViewCart;
   final VoidCallback onTapProduct;
 
@@ -127,127 +126,139 @@ class _ProductCard extends StatelessWidget {
     required this.qty,
     required this.price,
     required this.inCart,
-    required this.cartQty,
     required this.availableStock,
     required this.onAddToCart,
-    required this.onRemoveFromCart,
     required this.onViewCart,
     required this.onTapProduct,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isDesktop = MediaQuery.of(context).size.width > 900;
     final isOutOfStock = availableStock <= 0;
 
     return GestureDetector(
       onTap: onTapProduct,
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.05),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white24),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
           boxShadow: const [
             BoxShadow(
               color: Colors.black12,
-              blurRadius: 4,
-              offset: Offset(0, 2),
-            ),
+              blurRadius: 5,
+              offset: Offset(0, 3),
+            )
           ],
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Product Image
-            Expanded(
+            /// FIX: Image fixed height prevents overflow
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(14),
+              ),
               child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(12),
-                  ),
-                  image: img.isNotEmpty
-                      ? DecorationImage(
-                          image: CachedNetworkImageProvider(img),
-                          fit: BoxFit.cover,
-                        )
-                      : null,
-                  color: Colors.grey[900],
+                height: isDesktop ? 170 : 140,
+                width: double.infinity,
+                color: Colors.grey[200],
+                child: img.isEmpty
+                    ? Icon(Icons.image, size: 50, color: Colors.grey[400])
+                    : CachedNetworkImage(
+                  imageUrl: img,
+                  fit: BoxFit.cover,
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    qty,
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '₹$price',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: Colors.cyanAccent,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
 
-                  // Add to Cart / Out of Stock
-                  if (isOutOfStock)
-                    Container(
-                      alignment: Alignment.center,
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.redAccent.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: Colors.redAccent),
+            /// FIX: Expanded makes content flexible → No overflow ever
+            Expanded(
+              child: Padding(
+                padding:
+                const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
                       ),
-                      child: const Text(
-                        "Out of Stock",
-                        style: TextStyle(
-                          color: Colors.redAccent,
-                          fontWeight: FontWeight.bold,
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    Text(
+                      qty,
+                      style:
+                      const TextStyle(color: Colors.black54, fontSize: 12),
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    Text(
+                      "₹$price",
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+
+                    const Spacer(),
+
+                    /// FIX: Buttons never overflow now
+                    if (isOutOfStock)
+                      Container(
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Colors.red),
+                          borderRadius: BorderRadius.circular(8),
+                          color: Colors.red.withOpacity(0.1),
                         ),
-                      ),
-                    )
-                  else if (!inCart)
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.cyanAccent,
-                        minimumSize: const Size(double.infinity, 36),
-                        foregroundColor: Colors.black,
-                      ),
-                      onPressed: onAddToCart,
-                      child: const Text("Add to Cart"),
-                    )
-                  else
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextButton(
-                            onPressed: onViewCart,
-                            child: const Text(
-                              "View Cart",
-                              style: TextStyle(color: Colors.cyanAccent),
+                        child: const Text(
+                          "Out of Stock",
+                          style: TextStyle(
+                            color: Colors.red,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      )
+                    else if (!inCart)
+                      SizedBox(
+                        height: 40,
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: onAddToCart,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.cyan,
+                          ),
+                          child: const Text(
+                            "Add to Cart",
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ),
+                      )
+                    else
+                      SizedBox(
+                        height: 40,
+                        width: double.infinity,
+                        child: TextButton(
+                          onPressed: onViewCart,
+                          child: const Text(
+                            "View Cart",
+                            style: TextStyle(
+                              color: Colors.cyan,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                ],
+                      ),
+                  ],
+                ),
               ),
             ),
           ],

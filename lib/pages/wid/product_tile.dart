@@ -25,34 +25,25 @@ class ProductTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = product['name'] ?? '';
     final price = product['price']?.toString() ?? '';
-    final qty = product['quantity']?.toString() ?? '';
+    final qty =
+        product['quantity']?.toString() ?? ''; // ✅ show actual quantity text
     final img = product['imageUrl'] ?? '';
+
+    // ✅ Use `stock` for availability
     final stock = int.tryParse(product['stock']?.toString() ?? '0') ?? 0;
     final isOutOfStock = stock <= 0;
-
-    final isWide = MediaQuery.of(context).size.width > 900;
 
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: isWide ? 250 : double.infinity,
-        margin: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              Colors.white.withOpacity(0.05),
-              Colors.white.withOpacity(0.1),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white24),
-          boxShadow: [
+          boxShadow: const [
             BoxShadow(
-              color: Colors.black12.withOpacity(0.05),
+              color: Colors.black12,
               blurRadius: 6,
-              offset: const Offset(0, 3),
+              offset: Offset(0, 2),
             ),
           ],
         ),
@@ -73,11 +64,8 @@ class ProductTile extends StatelessWidget {
                         width: double.infinity,
                       )
                     : Container(
-                        color: Colors.grey[800],
-                        child: const Icon(
-                          Icons.image_outlined,
-                          color: Colors.white54,
-                        ),
+                        color: Colors.grey[200],
+                        child: const Icon(Icons.image_outlined),
                       ),
               ),
             ),
@@ -95,19 +83,18 @@ class ProductTile extends StatelessWidget {
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
-                      color: Colors.white,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    qty,
-                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                    qty, // ✅ display actual quantity like "1 kg"
+                    style: const TextStyle(color: Colors.black54, fontSize: 12),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     "₹$price",
                     style: const TextStyle(
-                      color: Colors.cyanAccent,
+                      color: Colors.black,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -135,34 +122,27 @@ class ProductTile extends StatelessWidget {
                   else if (!inCart)
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.cyanAccent,
-                        foregroundColor: Colors.black,
+                        backgroundColor: Colors.cyan,
                         minimumSize: const Size(double.infinity, 36),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
                       ),
                       onPressed: onAdd,
                       child: const Text(
                         "Add to Cart",
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        style: TextStyle(color: Colors.white),
                       ),
                     )
                   else
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.cyanAccent,
-                        foregroundColor: Colors.black,
-                        minimumSize: const Size(double.infinity, 36),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        TextButton(
+                          onPressed: onViewCart,
+                          child: const Text(
+                            "View Cart",
+                            style: TextStyle(color: Colors.cyan),
+                          ),
                         ),
-                      ),
-                      onPressed: onViewCart,
-                      child: const Text(
-                        "Add to Cart",
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                      ],
                     ),
                 ],
               ),

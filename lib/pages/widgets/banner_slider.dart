@@ -11,19 +11,21 @@ class BannerSlider extends StatefulWidget {
 }
 
 class _BannerSliderState extends State<BannerSlider> {
-  final PageController _controller = PageController(viewportFraction: 0.9);
+  final PageController _controller = PageController(viewportFraction: 1.0);
   Timer? _timer;
-  int _currentPage = 0;
+  int _current = 0;
 
-  void _startAutoScroll(int itemCount) {
+  void _startAutoScroll(int count) {
     _timer?.cancel();
-    if (itemCount == 0) return;
     _timer = Timer.periodic(const Duration(seconds: 3), (_) {
-      _currentPage = (_currentPage + 1) % itemCount;
+      if (count == 0) return;
+
+      _current = (_current + 1) % count;
+
       if (mounted) {
         _controller.animateToPage(
-          _currentPage,
-          duration: const Duration(milliseconds: 500),
+          _current,
+          duration: const Duration(milliseconds: 350),
           curve: Curves.easeInOut,
         );
       }
@@ -39,6 +41,11 @@ class _BannerSliderState extends State<BannerSlider> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+
+    // ⭐ Double type height (NO ERROR)
+    final double bannerHeight = size.width > 900 ? 300.0 : 180.0;
+
     final slidesRef = FirebaseFirestore.instance
         .collection('slides')
         .orderBy('createdAt', descending: false);
@@ -47,143 +54,68 @@ class _BannerSliderState extends State<BannerSlider> {
       stream: slidesRef.snapshots(),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
-          return const SizedBox(
-            height: 250,
-            child: Center(
-              child: CircularProgressIndicator(color: Colors.cyanAccent),
+          return SizedBox(
+            height: bannerHeight,
+            width: double.infinity,
+            child: const Center(
+              child: CircularProgressIndicator(color: Colors.cyan),
             ),
           );
         }
 
         final docs = snapshot.data!.docs;
+        _startAutoScroll(docs.length);
+
         if (docs.isEmpty) {
           return Container(
-            height: 250,
-            margin: const EdgeInsets.symmetric(horizontal: 16),
+            height: bannerHeight,
+            width: double.infinity,
             decoration: BoxDecoration(
               color: Colors.grey[300],
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black12,
-                  blurRadius: 6,
-                  offset: const Offset(0, 3),
-                ),
-              ],
+              borderRadius: BorderRadius.circular(14),
             ),
             alignment: Alignment.center,
-            child: const Text(
-              'No slides available',
-              style: TextStyle(fontSize: 16, color: Colors.black54),
-            ),
+            child: const Text("No slides available"),
           );
         }
 
-        _startAutoScroll(docs.length);
+        return SizedBox(
+          height: bannerHeight,
+          width: double.infinity,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: PageView.builder(
+              controller: _controller,
+              itemCount: docs.length,
+              itemBuilder: (context, i) {
+                final data = docs[i].data() as Map<String, dynamic>;
+                final image = data["imageUrl"] ?? "";
 
-        return Column(
-          children: [
-            SizedBox(
-              height: 250, // Increased height
-              child: PageView.builder(
-                controller: _controller,
-                itemCount: docs.length,
-                onPageChanged: (index) {
-                  setState(() => _currentPage = index);
-                },
-                itemBuilder: (context, i) {
-                  final data = docs[i].data() as Map<String, dynamic>;
-                  final image = data['imageUrl'] as String? ?? '';
-
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    margin: const EdgeInsets.symmetric(
-                      horizontal: 12, // slightly wider
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.2),
-                          blurRadius: 8,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                      image: image.isNotEmpty
-                          ? DecorationImage(
-                              image: CachedNetworkImageProvider(image),
-                              fit: BoxFit.cover,
-                            )
-                          : null,
-                      color: image.isEmpty ? Colors.grey[300] : null,
-                    ),
-                    child: Stack(
-                      children: [
-                        // 🔹 Gradient overlay
-                        Positioned.fill(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(20),
-                              gradient: LinearGradient(
-                                begin: Alignment.bottomCenter,
-                                end: Alignment.topCenter,
-                                colors: [
-                                  Colors.black.withOpacity(0.5),
-                                  Colors.transparent,
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        // 🔹 Optional text overlay
-                        Positioned(
-                          bottom: 24,
-                          left: 20,
-                          child: Text(
-                            data['title'] ?? '',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              shadows: [
-                                Shadow(
-                                  blurRadius: 4,
-                                  color: Colors.black45,
-                                  offset: Offset(1, 1),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-
-            // 🔹 Page Indicator Dots
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                docs.length,
-                (index) => AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  height: 6,
-                  width: _currentPage == index ? 22 : 10,
+                return Container(
                   decoration: BoxDecoration(
-                    color: _currentPage == index
-                        ? Colors.cyanAccent
-                        : Colors.cyanAccent.withOpacity(0.3),
-                    borderRadius: BorderRadius.circular(12),
+                    color: Colors.grey[200],
+                    image: image.isNotEmpty
+                        ? DecorationImage(
+                      image: CachedNetworkImageProvider(image),
+                      fit: BoxFit.cover,
+                    )
+                        : null,
                   ),
-                ),
-              ),
+                  child: image.isEmpty
+                      ? const Center(
+                    child: Text(
+                      "No Image",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black54,
+                      ),
+                    ),
+                  )
+                      : null,
+                );
+              },
             ),
-          ],
+          ),
         );
       },
     );

@@ -1,183 +1,221 @@
-import 'dart:html' as html; // For Flutter web download
 import 'package:flutter/material.dart';
 
 class PrivacyPolicyPage extends StatelessWidget {
   const PrivacyPolicyPage({super.key});
 
-  void downloadPolicy() {
-    const content = '''
-Privacy Policy - ReadyKart
+  void _downloadPolicy(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Download Policy"),
+        content: const Text(
+          "Privacy Policy download feature is available in the web version of ReadyKart. "
+              "You can view or copy the policy content here.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              "OK",
+              style: TextStyle(color: Colors.cyan),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-At ReadyKart, we value your privacy. This document explains how we collect, use, and protect your personal data.
-
-1. Data Collection
-We collect basic information such as name, email, phone number, and address only for processing orders.
-
-2. Payment Security
-All payments are processed securely through Razorpay. We never store your card or payment details.
-
-3. Usage of Data
-Your data is used solely for order tracking, updates, and occasional promotional offers.
-
-4. Third-Party Services
-We may use trusted partners for analytics or delivery purposes while ensuring your data privacy.
-
-Contact Us:
-support@readykart.com
-''';
-    final blob = html.Blob([content]);
-    final url = html.Url.createObjectUrlFromBlob(blob);
-    final anchor = html.AnchorElement(href: url)
-      ..setAttribute("download", "PrivacyPolicy.txt")
-      ..click();
-    html.Url.revokeObjectUrl(url);
+  void _contactSupport(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Contact Support"),
+        content: const Text(
+          "For any privacy concerns or queries, please reach out to:\n\n"
+              "📧 support@readykart.com",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              "Close",
+              style: TextStyle(color: Colors.cyan),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.of(context).size.width < 600;
+    final size = MediaQuery.of(context).size;
+
+    // 🔥 Responsive font sizes
+    double titleFont = size.width * 0.045;
+    titleFont = titleFont.clamp(20, 34);
+
+    double headerFont = size.width * 0.028;
+    headerFont = headerFont.clamp(16, 26);
+
+    double bodyFont = size.width * 0.02;
+    bodyFont = bodyFont.clamp(13, 20);
+
+    double sectionSpacing = size.height * 0.02;
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text("Privacy Policy"),
-        backgroundColor: Colors.cyanAccent.withOpacity(0.2),
-        foregroundColor: Colors.cyanAccent,
-        elevation: 0,
-      ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF0A0F1C), Color(0xFF14233A)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+        backgroundColor: Colors.white,
+        elevation: 0.8,
+        centerTitle: true,
+        title: Text(
+          "Privacy Policy",
+          style: TextStyle(
+            color: const Color(0xFF263238),
+            fontWeight: FontWeight.w600,
+            fontSize: size.width * 0.045 > 22 ? 22 : size.width * 0.045,
           ),
         ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 800),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 600),
-                opacity: 1,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.05),
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: Colors.white24),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
-                          Text(
-                            "Privacy Policy",
-                            style: TextStyle(
-                              color: Colors.cyanAccent,
-                              fontSize: 26,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(height: 12),
-                          Text(
-                            "At ReadyKart, we value your privacy. This document explains how we collect, use, and protect your personal data.",
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 16,
-                            ),
-                          ),
-                          SizedBox(height: 12),
-                          Text(
-                            "1. Data Collection",
-                            style: TextStyle(
-                              color: Colors.cyanAccent,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            "We collect name, email, phone, and address only to process your orders securely.",
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 15,
-                            ),
-                          ),
-                          SizedBox(height: 12),
-                          Text(
-                            "2. Payment Security",
-                            style: TextStyle(
-                              color: Colors.cyanAccent,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            "All payments are handled by Razorpay with top-level encryption.",
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 15,
-                            ),
-                          ),
-                          SizedBox(height: 12),
-                          Text(
-                            "3. Data Usage",
-                            style: TextStyle(
-                              color: Colors.cyanAccent,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            "Your data is never sold or shared for unrelated purposes.",
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 15,
-                            ),
-                          ),
-                        ],
+        iconTheme: const IconThemeData(color: Color(0xFF263238)),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(
+            horizontal: size.width * 0.05 > 40 ? 40 : size.width * 0.05,
+            vertical: 30,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 700),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 🩵 Page Main Title
+                  Text(
+                    "Privacy Policy - ReadyKart",
+                    style: TextStyle(
+                      fontSize: titleFont,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF263238),
+                    ),
+                  ),
+
+                  SizedBox(height: sectionSpacing * 0.5),
+
+                  Text(
+                    "At ReadyKart, we value your privacy. This document explains how we collect, "
+                        "use, and protect your personal data.",
+                    style: TextStyle(
+                      fontSize: bodyFont,
+                      color: const Color(0xFF607D8B),
+                      height: 1.6,
+                    ),
+                  ),
+
+                  SizedBox(height: sectionSpacing),
+
+                  // 📌 Section 1
+                  Text(
+                    "1. Data Collection",
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: headerFont,
+                      color: const Color(0xFF263238),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    "We collect basic information such as your name, email, phone number, "
+                        "and address only for processing orders securely and efficiently.",
+                    style: TextStyle(
+                      fontSize: bodyFont,
+                      color: const Color(0xFF607D8B),
+                      height: 1.5,
+                    ),
+                  ),
+
+                  SizedBox(height: sectionSpacing),
+
+                  // 📌 Section 2
+                  Text(
+                    "2. Payment Security",
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: headerFont,
+                      color: const Color(0xFF263238),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    "All payments are processed securely through Razorpay. "
+                        "We never store your card or payment details.",
+                    style: TextStyle(
+                      fontSize: bodyFont,
+                      color: const Color(0xFF607D8B),
+                      height: 1.5,
+                    ),
+                  ),
+
+                  SizedBox(height: sectionSpacing),
+
+                  // 📌 Section 3
+                  Text(
+                    "3. Usage of Data",
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: headerFont,
+                      color: const Color(0xFF263238),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    "Your data is used only for order tracking, personalized updates, "
+                        "and occasional offers. We never sell or misuse your data.",
+                    style: TextStyle(
+                      fontSize: bodyFont,
+                      color: const Color(0xFF607D8B),
+                      height: 1.5,
+                    ),
+                  ),
+
+                  SizedBox(height: sectionSpacing),
+
+                  // 📌 Section 4
+                  Text(
+                    "4. Third-Party Services",
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: headerFont,
+                      color: const Color(0xFF263238),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    "We may work with trusted partners for analytics and delivery. "
+                        "All such services are bound by strict data privacy terms.",
+                    style: TextStyle(
+                      fontSize: bodyFont,
+                      color: const Color(0xFF607D8B),
+                      height: 1.5,
+                    ),
+                  ),
+
+                  SizedBox(height: sectionSpacing * 2),
+
+                  // 🧾 Footer
+                  Center(
+                    child: Text(
+                      "© 2025 ReadyKart | All Rights Reserved",
+                      style: TextStyle(
+                        color: Colors.grey.shade500,
+                        fontSize: bodyFont - 1,
                       ),
                     ),
-                    const SizedBox(height: 25),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        ElevatedButton.icon(
-                          onPressed: downloadPolicy,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.cyanAccent,
-                            foregroundColor: Colors.black,
-                          ),
-                          icon: const Icon(Icons.download),
-                          label: const Text("Download Policy"),
-                        ),
-                        const SizedBox(width: 16),
-                        OutlinedButton.icon(
-                          onPressed: () {
-                            html.window.open(
-                              "mailto:support@readykart.com",
-                              "_blank",
-                            );
-                          },
-                          icon: const Icon(
-                            Icons.email_outlined,
-                            color: Colors.cyanAccent,
-                          ),
-                          label: const Text(
-                            "Contact Support",
-                            style: TextStyle(color: Colors.cyanAccent),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 40),
-                    Center(
-                      child: Text(
-                        "© 2025 ReadyKart | All Rights Reserved",
-                        style: TextStyle(color: Colors.white.withOpacity(0.5)),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+
+                  const SizedBox(height: 30),
+                ],
               ),
             ),
           ),

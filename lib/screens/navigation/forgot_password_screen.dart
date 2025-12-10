@@ -13,11 +13,7 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final TextEditingController emailController = TextEditingController();
 
-  final List<Color> gradientColors = const [
-    Color(0xFF0A0F1C), // Deep Navy
-    Color(0xFF14233A), // Dark Blue
-  ];
-
+  // 🔥 Backend Logic (same)
   Future<void> resetPassword() async {
     final email = emailController.text.trim();
 
@@ -31,7 +27,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     }
 
     try {
-      // ✅ Step 1: Check Firestore for user
       final querySnapshot = await FirebaseFirestore.instance
           .collection('users')
           .where('email', isEqualTo: email)
@@ -47,10 +42,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         return;
       }
 
-      // ✅ Step 2: Send reset email
       await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+
       Fluttertoast.showToast(
-        msg: 'Reset link sent. Check your inbox or spam.',
+        msg: 'Reset link sent! Check your inbox or spam.',
         backgroundColor: Colors.green,
         textColor: Colors.white,
       );
@@ -65,6 +60,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     }
   }
 
+  // ============================ UI Widgets ============================
+
   Widget buildInputField({
     required TextEditingController controller,
     required String label,
@@ -74,139 +71,158 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return TextField(
       controller: controller,
       keyboardType: inputType,
-      style: const TextStyle(color: Colors.white),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: Colors.white70),
-        prefixIcon: Icon(icon, color: Colors.cyanAccent),
+        prefixIcon: Icon(icon, color: const Color(0xFF263238)),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.1),
-        border: OutlineInputBorder(
+        fillColor: const Color(0xFFF5F5F5),
+        labelStyle: const TextStyle(color: Color(0xFF607D8B)),
+        enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderSide: const BorderSide(color: Color(0xFFCFD8DC)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFF2196F3), width: 1.5),
         ),
       ),
     );
   }
 
-  Widget buildGradientButton({
+  Widget buildMainButton({
     required String text,
     required VoidCallback onPressed,
     IconData? icon,
   }) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      height: 50,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        gradient: const LinearGradient(
-          colors: [Colors.cyanAccent, Colors.blue],
-        ),
-      ),
-      child: ElevatedButton(
+      height: 52,
+      child: ElevatedButton.icon(
         onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+        icon: Icon(icon, color: Colors.white),
+        label: Text(
+          text,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
           ),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (icon != null) Icon(icon, color: Colors.black),
-            if (icon != null) const SizedBox(width: 8),
-            Text(
-              text,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Colors.black,
-              ),
-            ),
-          ],
+        style: ElevatedButton.styleFrom(
+          backgroundColor:  Colors.cyan,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          elevation: 3,
         ),
       ),
     );
   }
 
+  // ============================ MAIN UI ============================
+
   @override
   Widget build(BuildContext context) {
-    final isDesktop = MediaQuery.of(context).size.width > 700;
+    final size = MediaQuery.of(context).size;
+
+    // Responsive sizing
+    double logoSize = size.width * 0.22;
+    logoSize = logoSize.clamp(110, 200);
+
+    double titleFont = size.width * 0.045;
+    titleFont = titleFont.clamp(22, 36);
+
+    double subFont = size.width * 0.022;
+    subFont = subFont.clamp(14, 20);
 
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: gradientColors),
-        ),
+      backgroundColor: Colors.white,
+      body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
             child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: isDesktop
-                    ? 400
-                    : double
-                          .infinity, // 📱 Mobile full, 💻 Desktop centered box
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  /// 🔹 Back Button
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: IconButton(
-                      icon: const Icon(Icons.arrow_back, color: Colors.white),
-                      onPressed: () => Navigator.pop(context),
+              constraints: const BoxConstraints(maxWidth: 500),
+              child: Padding(
+                padding:
+                const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // 🔙 Back button
+                    Align(
+                      alignment: Alignment.topLeft,
+                      child: IconButton(
+                        icon: const Icon(Icons.arrow_back,
+                            color: Color(0xFF263238)),
+                        onPressed: () => Navigator.pop(context),
+                      ),
                     ),
-                  ),
 
-                  const SizedBox(height: 30),
+                    SizedBox(height: size.height * 0.02),
 
-                  /// 🔹 Header
-                  const Text(
-                    "Forgot Password?",
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                    // 🔷 Logo
+                    Image.asset(
+                      'assets/logo.png',
+                      width: logoSize,
+                      height: logoSize,
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    "Enter your email to receive a reset link",
-                    style: TextStyle(color: Colors.white70, fontSize: 16),
-                  ),
-                  const SizedBox(height: 30),
 
-                  /// 🔹 Email Input
-                  buildInputField(
-                    controller: emailController,
-                    label: "Email",
-                    icon: Icons.email,
-                    inputType: TextInputType.emailAddress,
-                  ),
-                  const SizedBox(height: 30),
+                    SizedBox(height: size.height * 0.03),
 
-                  /// 🔹 Reset Button
-                  buildGradientButton(
-                    text: "Send Reset Email",
-                    icon: Icons.send,
-                    onPressed: resetPassword,
-                  ),
+                    // Title
+                    Text(
+                      "Forgot Password?",
+                      style: TextStyle(
+                        color: Colors.cyan,
+                        fontSize: titleFont,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
 
-                  const SizedBox(height: 20),
+                    const SizedBox(height: 10),
 
-                  /// 🔹 Footer
-                  const Center(
-                    child: Text(
-                      "We'll send you an email to reset your password.",
-                      style: TextStyle(color: Colors.white54, fontSize: 13),
+                    // Subtitle
+                    Text(
+                      "Enter your registered email to receive a password reset link.",
                       textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: const Color(0xFF607D8B),
+                        fontSize: subFont,
+                      ),
                     ),
-                  ),
-                ],
+
+                    SizedBox(height: size.height * 0.05),
+
+                    // Email Field
+                    buildInputField(
+                      controller: emailController,
+                      label: "Email Address",
+                      icon: Icons.email_outlined,
+                      inputType: TextInputType.emailAddress,
+                    ),
+
+                    SizedBox(height: size.height * 0.04),
+
+                    // Button
+                    buildMainButton(
+                      text: "Send Reset Email",
+                      icon: Icons.send_rounded,
+                      onPressed: resetPassword,
+                    ),
+
+                    SizedBox(height: size.height * 0.06),
+
+                    // Tagline
+                    const Text(
+                      "Your one-stop shopping destination – Fast, easy, and secure checkout!",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Color(0xFF90A4AE),
+                        fontSize: 14,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

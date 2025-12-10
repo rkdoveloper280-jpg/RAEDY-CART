@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:ready_cart/screens/navigation/side_drawer.dart';
+import 'package:ready_cart/screens/widgets/custom_bottom_nav.dart';
+import 'navigation/side_drawer.dart';
 import '../pages/home_tab.dart';
 import '../pages/search_tab.dart';
 import '../pages/cart_tab.dart';
@@ -25,87 +26,141 @@ class _HomePageState extends State<HomePage> {
     ProfileScreen(),
   ];
 
-  void _onNavTapped(int index) {
+  void _changeTab(int index) {
     setState(() => _selectedIndex = index);
   }
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.of(context).size.width;
+    final bool isDesktop = width >= 900;
+
     return Scaffold(
       key: _scaffoldKey,
+      drawer: const SideDrawer(),
+      backgroundColor: const Color(0xFF0A1220),
 
-      drawer: SideDrawer(scaffoldKey: _scaffoldKey),
-
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        elevation: 0,
-        toolbarHeight: 70,
-        flexibleSpace: Container(
+      // ------------------ DESKTOP NAVIGATION (TOP BAR) ------------------
+      appBar: isDesktop
+          ? PreferredSize(
+        preferredSize: const Size.fromHeight(82),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 25),
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF0A0F1C), Color(0xFF14233A)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+              colors: [Color(0xFF0A1220), Color(0xFF0F1B33)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
             ),
           ),
-        ),
-        titleSpacing: 0,
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.menu, color: Colors.cyanAccent),
-                  onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.menu, color: Colors.white),
+                iconSize: 30,
+                onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+              ),
+
+              const SizedBox(width: 15),
+
+              const Text(
+                "Ready Kart",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
                 ),
-                const SizedBox(width: 8),
-                const Text(
-                  "Ready Kart",
-                  style: TextStyle(
-                    color: Colors.cyanAccent,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 22,
-                  ),
-                ),
-              ],
-            ),
-            Row(
-              children: [
-                _navButton("Home", 0),
-                _navButton("Search", 1),
-                _navButton("Cart", 2),
-                _navButton("Orders", 3),
-                _navButton("Profile", 4),
-                const SizedBox(width: 16),
-              ],
-            ),
-          ],
+              ),
+
+              const Spacer(),
+
+              // ⭐ Desktop Nav Items (CustomBottomNav style)
+              _desktopNavItem(Icons.home_rounded, "Home", 0),
+              _desktopNavItem(Icons.search_rounded, "Search", 1),
+              _desktopNavItem(Icons.shopping_cart_rounded, "Cart", 2),
+              _desktopNavItem(Icons.receipt_long_rounded, "Orders", 3),
+              _desktopNavItem(Icons.person_rounded, "Profile", 4),
+            ],
+          ),
         ),
+      )
+          : AppBar(
+        backgroundColor: Colors.white,
+        elevation: 1,
+        leading: IconButton(
+          icon: const Icon(Icons.menu, color: Color(0xFF263238)),
+          onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+        ),
+        title: const Text(
+          "Ready Kart",
+          style: TextStyle(
+            color: Color(0xFF263238),
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.shopping_cart_outlined,
+                color: Color(0xFF263238)),
+            onPressed: () => _changeTab(2),
+          ),
+        ],
       ),
 
-      backgroundColor: const Color(0xFF0A0F1C),
-
+      // ------------------ MAIN BODY (Page Switching) ------------------
       body: AnimatedSwitcher(
         duration: const Duration(milliseconds: 300),
         child: _pages[_selectedIndex],
       ),
+
+      // ------------------ MOBILE BOTTOM NAVIGATION ------------------
+      bottomNavigationBar: isDesktop
+          ? null
+          : CustomBottomNav(
+        selectedIndex: _selectedIndex,
+        onItemTapped: _changeTab,
+      ),
     );
   }
 
-  Widget _navButton(String title, int index) {
-    final bool isSelected = _selectedIndex == index;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: TextButton(
-        onPressed: () => _onNavTapped(index),
-        child: Text(
-          title,
-          style: TextStyle(
-            color: isSelected ? Colors.cyanAccent : Colors.white,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            fontSize: 16,
+  // --------------------------- DESKTOP NAV ITEM ---------------------------
+  Widget _desktopNavItem(IconData icon, String label, int index) {
+    bool active = _selectedIndex == index;
+
+    return InkWell(
+      onTap: () => _changeTab(index),
+      hoverColor: Colors.white12,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+        decoration: active
+            ? const BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: Color(0xFF00BCD4), // SAME CYAN COLOR
+              width: 3,
+            ),
           ),
+        )
+            : null,
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 22,
+              color: active ? const Color(0xFF00BCD4) : Colors.white70,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: TextStyle(
+                color: active ? const Color(0xFF00BCD4) : Colors.white70,
+                fontSize: 16,
+                fontWeight: active ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
+          ],
         ),
       ),
     );

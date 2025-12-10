@@ -11,10 +11,16 @@ class MyOrdersTab extends StatelessWidget {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
-      return const Center(
-        child: Text(
-          "⚠️ Please login to view your orders",
-          style: TextStyle(fontSize: 16, color: Colors.black54),
+      return const Scaffold(
+        body: Center(
+          child: Text(
+            "⚠️ Please login to view your orders",
+            style: TextStyle(
+              fontSize: 16,
+              color: Color(0xFF607D8B),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ),
       );
     }
@@ -22,45 +28,65 @@ class MyOrdersTab extends StatelessWidget {
     final orderStream = FirebaseFirestore.instance
         .collection('orders')
         .where('userId', isEqualTo: user.uid)
-        .where('status', isEqualTo: 'Placed')
         .orderBy('timestamp', descending: true)
         .snapshots();
 
+    final size = MediaQuery.of(context).size;
+    double horizontalPadding = size.width > 900 ? size.width * 0.15 : 12; // ⭐ Same as HomeTab
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FC),
+      backgroundColor: const Color(0xFFF7F8FA),
       appBar: AppBar(
-        title: const Text('My Orders'),
-        backgroundColor: const Color(0xFF14233A),
+        backgroundColor: Colors.white,
+        elevation: 1,
+        title: const Text(
+          'My Orders',
+          style: TextStyle(
+            color: Colors.black87,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        centerTitle: true,
+        iconTheme: const IconThemeData(color: Colors.black87),
       ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: orderStream,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(color: Colors.cyanAccent),
+
+      body: Padding(
+        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+        child: StreamBuilder<QuerySnapshot>(
+          stream: orderStream,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(
+                child: CircularProgressIndicator(color: Colors.cyan),
+              );
+            }
+
+            if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+              return const Center(
+                child: Text(
+                  '📦 No orders found',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Color(0xFF607D8B),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              );
+            }
+
+            final orders = snapshot.data!.docs;
+
+            return ListView.builder(
+              padding: const EdgeInsets.only(top: 16),
+              itemCount: orders.length,
+              itemBuilder: (context, index) {
+                return OrderCard(
+                  order: orders[index].data() as Map<String, dynamic>,
+                );
+              },
             );
-          }
-
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(
-              child: Text(
-                '📦 No orders found',
-                style: TextStyle(fontSize: 16, color: Colors.black54),
-              ),
-            );
-          }
-
-          final orders = snapshot.data!.docs;
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(12),
-            itemCount: orders.length,
-            itemBuilder: (context, i) {
-              final order = orders[i].data() as Map<String, dynamic>;
-              return OrderCard(order: order);
-            },
-          );
-        },
+          },
+        ),
       ),
     );
   }
@@ -68,106 +94,170 @@ class MyOrdersTab extends StatelessWidget {
 
 class OrderCard extends StatelessWidget {
   final Map<String, dynamic> order;
-
-  const OrderCard({required this.order, super.key});
+  const OrderCard({super.key, required this.order});
 
   @override
   Widget build(BuildContext context) {
-    final img = order['productImage'] ?? order['imageUrl'] ?? '';
-    final name = order['productName'] ?? 'Unknown Product';
-    final qty = order['quantity']?.toString() ?? '1';
-    final total = order['totalPrice']?.toString() ?? '0';
     final timestamp = order['timestamp'] as Timestamp?;
     final date = timestamp != null
         ? '${timestamp.toDate().day}/${timestamp.toDate().month}/${timestamp.toDate().year}'
-        : '';
+        : 'N/A';
+
+    final items = (order['items'] as List? ?? [])
+        .map((e) => e as Map<String, dynamic>)
+        .toList();
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 3)),
+          BoxShadow(
+            color: Colors.black12,
+            blurRadius: 8,
+            offset: Offset(0, 3),
+          )
         ],
       ),
-      child: Row(
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 🖼 Product Image
-          ClipRRect(
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(12),
-              bottomLeft: Radius.circular(12),
-            ),
-            child: img.isNotEmpty
-                ? CachedNetworkImage(
-                    imageUrl: img,
-                    height: 110,
-                    width: 110,
-                    fit: BoxFit.cover,
-                    errorWidget: (context, url, error) => Container(
-                      height: 110,
-                      width: 110,
-                      color: Colors.grey[200],
-                      child: const Icon(Icons.broken_image, size: 40),
-                    ),
-                  )
-                : Container(
-                    height: 110,
-                    width: 110,
-                    color: Colors.grey[200],
-                    child: const Icon(Icons.image_not_supported, size: 40),
+
+          /// 🔹 ORDER ID + DATE
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  "Order ID: ${order['orderId'] ?? ''}",
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: Colors.black87,
+                    fontSize: 14,
                   ),
+                ),
+              ),
+              Text(
+                date,
+                style: const TextStyle(color: Colors.black45, fontSize: 12),
+              )
+            ],
           ),
 
-          // 🧾 Order Info
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 10),
+          Divider(color: Colors.grey.shade300),
+
+          const SizedBox(height: 6),
+
+          /// 🔹 ITEMS LIST
+          ...items.map((item) {
+            final image = item["image"] ?? "";
+            final name = item["name"] ?? "";
+            final qty = item["qty"] ?? 0;
+            final price = item["price"] ?? 0;
+
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
                 children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: image != ""
+                        ? CachedNetworkImage(
+                      imageUrl: image,
+                      height: 60,
+                      width: 60,
+                      fit: BoxFit.cover,
+                    )
+                        : Container(
+                      height: 60,
+                      width: 60,
+                      color: Colors.grey.shade200,
+                      child: const Icon(Icons.image_not_supported),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Quantity: $qty',
-                    style: const TextStyle(color: Colors.black54),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Total: ₹$total',
-                    style: const TextStyle(
-                      color: Colors.green,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
+
+                  const SizedBox(width: 12),
+
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black87,
+                              fontSize: 15),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          "Qty: $qty",
+                          style: const TextStyle(fontSize: 12, color: Colors.black54),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          "₹$price",
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: Colors.green,
+                          ),
+                        )
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Date: $date',
-                    style: const TextStyle(color: Colors.black45, fontSize: 12),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Status: Placed ✅',
-                    style: TextStyle(
-                      color: Colors.blueGrey,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                    ),
-                  ),
+                  )
                 ],
               ),
-            ),
+            );
+          }),
+
+          Divider(color: Colors.grey.shade300),
+
+          const SizedBox(height: 6),
+
+          /// 🔹 TOTAL + STATUS
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                "Total: ₹${order['total'] ?? 0}",
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: Colors.green),
+              ),
+
+              Container(
+                padding:
+                const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.cyan.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  "Status: ${order['status'] ?? 'Placed'}",
+                  style: const TextStyle(
+                      color: Colors.cyan,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13),
+                ),
+              ),
+            ],
           ),
+
+          if (order["paymentId"] != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              "Payment ID: ${order['paymentId']}",
+              style: const TextStyle(color: Colors.black45, fontSize: 12),
+            )
+          ]
         ],
       ),
     );

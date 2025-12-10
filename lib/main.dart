@@ -2,19 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-// 👇 आपकी अपनी फाइलें
+// Your files
 import 'firebase_options.dart';
 import 'screens/splash_screen.dart';
-import 'screens/home.dart';
+import 'screens/home.dart'; // Make sure this file contains HomePage class
 import 'screens/login_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // ✅ Firebase initialize with generated options
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
-  runApp(const ReadyKartApp()); // ✅ App name updated
+  runApp(const ReadyKartApp());
 }
 
 class ReadyKartApp extends StatelessWidget {
@@ -23,15 +24,15 @@ class ReadyKartApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Ready Kart', // ✅ Title changed here
+      title: 'READY KART',
       debugShowCheckedModeBanner: false,
 
       theme: ThemeData(
         brightness: Brightness.light,
-        primaryColor: const Color(0xFF00BCD4),
+        primaryColor: const Color(0xFF1877F2),
         scaffoldBackgroundColor: const Color(0xFFFFFFFF),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF00BCD4),
+          backgroundColor: Color(0xFF1877F2),
           titleTextStyle: TextStyle(
             color: Colors.white,
             fontSize: 18,
@@ -42,17 +43,19 @@ class ReadyKartApp extends StatelessWidget {
           bodyLarge: TextStyle(color: Color(0xFF1C1E21)),
           bodyMedium: TextStyle(color: Color(0xFF1C1E21)),
         ),
-        drawerTheme: const DrawerThemeData(backgroundColor: Color(0xFFFFFFFF)),
+        drawerTheme: const DrawerThemeData(
+          backgroundColor: Color(0xFFFFFFFF),
+        ),
         fontFamily: 'Roboto',
       ),
 
       darkTheme: ThemeData(
         brightness: Brightness.dark,
-        primaryColor: const Color(0xFF00BCD4),
-        scaffoldBackgroundColor: const Color(0xFF0A0A0A),
+        primaryColor: const Color(0xFF1877F2),
+        scaffoldBackgroundColor: const Color(0xFF1C1E21),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF0A0A0A),
-          iconTheme: IconThemeData(color: Color(0xFF00BCD4)),
+          backgroundColor: Color(0xFF1C1E21),
+          iconTheme: IconThemeData(color: Color(0xFF1877F2)),
           titleTextStyle: TextStyle(
             color: Colors.white,
             fontSize: 18,
@@ -63,7 +66,9 @@ class ReadyKartApp extends StatelessWidget {
           bodyLarge: TextStyle(color: Colors.white),
           bodyMedium: TextStyle(color: Colors.white),
         ),
-        drawerTheme: const DrawerThemeData(backgroundColor: Color(0xFF0A0A0A)),
+        drawerTheme: const DrawerThemeData(
+          backgroundColor: Color(0xFF1C1E21),
+        ),
         fontFamily: 'Roboto',
       ),
 
@@ -113,7 +118,7 @@ class _AppWithSplashAndAuthState extends State<AppWithSplashAndAuth> {
         }
 
         if (snapshot.hasData) {
-          return const HomePage();
+          return const HomePage(); // Make sure HomePage exists
         } else {
           return const LoginScreen();
         }

@@ -80,7 +80,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Wrap(
           children: [
             ListTile(
-              leading: const Icon(Icons.camera_alt, color: Colors.cyanAccent),
+              leading: const Icon(Icons.camera_alt, color: Colors.cyan),
               title: const Text('Take Photo'),
               onTap: () async {
                 Navigator.pop(context);
@@ -88,15 +88,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   source: ImageSource.camera,
                   imageQuality: 70,
                 );
-                if (picked != null)
+                if (picked != null) {
                   setState(() => _selectedImage = File(picked.path));
+                }
               },
             ),
             ListTile(
-              leading: const Icon(
-                Icons.photo_library,
-                color: Colors.cyanAccent,
-              ),
+              leading: const Icon(Icons.photo_library, color: Colors.cyan),
               title: const Text('Choose from Gallery'),
               onTap: () async {
                 Navigator.pop(context);
@@ -104,8 +102,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   source: ImageSource.gallery,
                   imageQuality: 70,
                 );
-                if (picked != null)
+                if (picked != null) {
                   setState(() => _selectedImage = File(picked.path));
+                }
               },
             ),
           ],
@@ -148,14 +147,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     fetchUserDetails();
   }
 
-  BoxDecoration get gradientBox => const BoxDecoration(
-    gradient: LinearGradient(
-      colors: [Color(0xFF0A0F1C), Color(0xFF14233A)],
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-    ),
-  );
-
   Widget buildProfileImage() {
     ImageProvider? imageProvider;
 
@@ -170,39 +161,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onTap: isEditing ? pickProfileImage : null,
       child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [Color(0xFF00FFFF), Color(0xFF00BFA5)],
-              ),
-            ),
-            child: CircleAvatar(
-              radius: 70,
-              backgroundColor: Colors.white,
-              backgroundImage: imageProvider,
-              child: imageProvider == null
-                  ? const Icon(
-                      Icons.add_a_photo_outlined,
-                      size: 40,
-                      color: Colors.cyanAccent,
-                    )
-                  : null,
-            ),
+          CircleAvatar(
+            radius: 65,
+            backgroundColor: Colors.cyan.shade100,
+            backgroundImage: imageProvider,
+            child: imageProvider == null
+                ? const Icon(Icons.add_a_photo_outlined,
+                size: 40, color: Colors.cyan)
+                : null,
           ),
           const SizedBox(height: 12),
           Text(
             "${nameController.text} ${surnameController.text}",
             style: const TextStyle(
               fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Colors.cyanAccent,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF263238),
             ),
           ),
           Text(
             emailController.text,
-            style: const TextStyle(color: Colors.white70),
+            style: const TextStyle(
+              color: Color(0xFF607D8B),
+              fontSize: 14,
+            ),
           ),
         ],
       ),
@@ -210,72 +192,61 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget buildTextField(
-    String label,
-    TextEditingController controller,
-    IconData icon,
-    bool enabled,
-  ) {
+      String label,
+      TextEditingController controller,
+      IconData icon,
+      bool enabled,
+      ) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.05),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.cyanAccent.withOpacity(0.4)),
-        ),
-        child: TextField(
-          controller: controller,
-          enabled: enabled,
-          style: const TextStyle(color: Colors.white, fontSize: 16),
-          decoration: InputDecoration(
-            hintText: label,
-            hintStyle: const TextStyle(color: Colors.white54),
-            prefixIcon: Icon(icon, color: Colors.cyanAccent),
-            border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 18,
-            ),
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: TextField(
+        controller: controller,
+        enabled: enabled,
+        style: const TextStyle(color: Color(0xFF263238), fontSize: 16),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: const TextStyle(color: Color(0xFF607D8B)),
+          prefixIcon: Icon(icon, color: Colors.cyan),
+          filled: true,
+          fillColor: Colors.white,
+          enabledBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: Colors.cyan.shade100, width: 1.5),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: Colors.cyan.shade400, width: 1.8),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          disabledBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: Colors.grey.shade300),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
       ),
     );
   }
 
-  Widget buildGradientButton({
+  Widget buildModernButton({
     required String text,
     required IconData icon,
     required VoidCallback onPressed,
     required bool enabled,
   }) {
-    return AnimatedOpacity(
-      duration: const Duration(milliseconds: 300),
-      opacity: enabled ? 1 : 0.6,
-      child: Container(
-        height: 55,
-        decoration: BoxDecoration(
-          gradient: enabled
-              ? const LinearGradient(
-                  colors: [Color(0xFF00FFFF), Color(0xFF00BFA5)],
-                )
-              : null,
-          borderRadius: BorderRadius.circular(14),
-          color: enabled ? null : Colors.grey.shade700,
+    return SizedBox(
+      height: 50,
+      child: ElevatedButton.icon(
+        onPressed: enabled ? onPressed : null,
+        icon: Icon(icon, size: 20),
+        label: Text(
+          text,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
-        child: ElevatedButton.icon(
-          onPressed: enabled ? onPressed : null,
-          icon: Icon(icon, size: 22),
-          label: Text(
-            text,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            foregroundColor: Colors.white,
-            shadowColor: Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
+        style: ElevatedButton.styleFrom(
+          elevation: 0,
+          backgroundColor: enabled ? Colors.cyan : Colors.grey.shade400,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
       ),
@@ -284,129 +255,94 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isWide = MediaQuery.of(context).size.width > 900;
+    final isDesktop = MediaQuery.of(context).size.width > 900;
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
+      backgroundColor: const Color(0xFFF4F5F7),
       appBar: AppBar(
-        title: const Text("My Profile"),
+        title: const Text(
+          "My Profile",
+          style: TextStyle(
+            color: Color(0xFF263238),
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        flexibleSpace: Container(decoration: gradientBox),
+        elevation: 1,
+        backgroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Color(0xFF263238)),
       ),
+
       body: isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: Colors.cyanAccent),
-            )
-          : Container(
-              width: double.infinity,
-              height: double.infinity,
-              decoration: gradientBox,
-              child: SafeArea(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1100),
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 30,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          buildProfileImage(),
-                          const SizedBox(height: 30),
-                          isWide
-                              ? Row(
-                                  children: [
-                                    Expanded(
-                                      child: buildTextField(
-                                        "First Name",
-                                        nameController,
-                                        Icons.person,
-                                        isEditing,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 20),
-                                    Expanded(
-                                      child: buildTextField(
-                                        "Surname",
-                                        surnameController,
-                                        Icons.person_outline,
-                                        isEditing,
-                                      ),
-                                    ),
-                                  ],
-                                )
-                              : Column(
-                                  children: [
-                                    buildTextField(
-                                      "First Name",
-                                      nameController,
-                                      Icons.person,
-                                      isEditing,
-                                    ),
-                                    buildTextField(
-                                      "Surname",
-                                      surnameController,
-                                      Icons.person_outline,
-                                      isEditing,
-                                    ),
-                                  ],
-                                ),
-                          buildTextField(
-                            "Phone Number",
-                            phoneController,
-                            Icons.phone,
-                            isEditing,
-                          ),
-                          buildTextField(
-                            "Email",
-                            emailController,
-                            Icons.email,
-                            false,
-                          ),
-                          const SizedBox(height: 35),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: buildGradientButton(
-                                  text: isEditing ? 'Cancel' : 'Edit',
-                                  icon: isEditing ? Icons.close : Icons.edit,
-                                  onPressed: () {
-                                    setState(() {
-                                      if (isEditing) {
-                                        isEditing = false;
-                                        _selectedImage = null;
-                                        fetchUserDetails();
-                                      } else {
-                                        isEditing = true;
-                                      }
-                                    });
-                                  },
-                                  enabled: true,
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: buildGradientButton(
-                                  text: 'Submit',
-                                  icon: Icons.check,
-                                  onPressed: updateProfile,
-                                  enabled: isEditing,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 30),
-                        ],
+          ? const Center(child: CircularProgressIndicator(color: Colors.cyan))
+          : Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Container(
+            width: isDesktop ? 550 : double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black12,
+                  blurRadius: 6,
+                  offset: Offset(0, 3),
+                )
+              ],
+            ),
+
+            child: Column(
+              children: [
+                buildProfileImage(),
+                const SizedBox(height: 30),
+
+                buildTextField("First Name", nameController, Icons.person, isEditing),
+                buildTextField("Surname", surnameController, Icons.person_outline, isEditing),
+                buildTextField("Phone Number", phoneController, Icons.phone, isEditing),
+                buildTextField("Email", emailController, Icons.email, false),
+
+                const SizedBox(height: 35),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: buildModernButton(
+                        text: isEditing ? 'Cancel' : 'Edit',
+                        icon: isEditing ? Icons.close : Icons.edit_outlined,
+                        onPressed: () {
+                          setState(() {
+                            if (isEditing) {
+                              isEditing = false;
+                              _selectedImage = null;
+                              fetchUserDetails();
+                            } else {
+                              isEditing = true;
+                            }
+                          });
+                        },
+                        enabled: true,
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: buildModernButton(
+                        text: 'Submit',
+                        icon: Icons.check,
+                        onPressed: updateProfile,
+                        enabled: isEditing,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
+
+                const SizedBox(height: 30),
+              ],
             ),
+          ),
+        ),
+      ),
     );
   }
 }

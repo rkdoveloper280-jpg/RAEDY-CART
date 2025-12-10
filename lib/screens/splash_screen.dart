@@ -11,26 +11,16 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
+class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-
-    // 🔁 Background animation controller
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 8),
-    )..repeat(reverse: true);
-
     _checkUser();
   }
 
   Future<void> _checkUser() async {
-    // ⏳ 3-second splash (instead of 2 minutes for web)
-    await Future.delayed(const Duration(seconds: 3));
+    // ⏳ Splash duration (2 minutes as per your requirement)
+    await Future.delayed(const Duration(minutes: 2));
 
     if (!mounted) return;
 
@@ -50,115 +40,83 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
 
+    // 🔥 Responsive sizes
+    double logoSize = size.width * 0.25; // 25% of width
+    if (logoSize < 120) logoSize = 120; // Minimum size
+    if (logoSize > 250) logoSize = 250; // Maximum size
+
+    double titleFont = size.width * 0.04;
+    titleFont = titleFont.clamp(22, 40);
+
+    double taglineFont = size.width * 0.018;
+    taglineFont = taglineFont.clamp(12, 20);
+
     return Scaffold(
-      body: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          return Container(
-            width: size.width,
-            height: size.height,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color.lerp(
-                    const Color(0xFF00172D),
-                    const Color(0xFF002E5D),
-                    _controller.value,
-                  )!.withOpacity(1),
-                  Color.lerp(
-                    const Color(0xFF002E5D),
-                    const Color(0xFF0A2342),
-                    _controller.value,
-                  )!.withOpacity(1),
-                ],
-              ),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: 600, // avoid too wide UI on desktop
             ),
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.all(40),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.05),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white.withOpacity(0.2)),
-                  boxShadow: [
-                    BoxShadow(
-                      blurRadius: 25,
-                      color: Colors.black.withOpacity(0.5),
-                    ),
-                  ],
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // 🛒 Logo
+                Image.asset(
+                  'assets/logo.png',
+                  width: logoSize,
+                  height: logoSize,
+                  fit: BoxFit.contain,
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // 🧊 Neon Title
-                    Text(
-                      "READY",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: const Color(0xFF00E5FF),
-                        fontSize: size.width < 600 ? 48 : 68,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 3,
-                        shadows: [
-                          Shadow(
-                            blurRadius: 30,
-                            color: Colors.cyanAccent.withOpacity(0.9),
-                            offset: const Offset(0, 0),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      "CART",
-                      style: TextStyle(
-                        color: const Color(0xFF2196F3),
-                        fontSize: size.width < 600 ? 22 : 28,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 2,
-                      ),
-                    ),
-                    const SizedBox(height: 25),
-                    const Text(
-                      "Fast • Easy • Secure checkout experience",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Color(0xFFB0BEC5),
-                        fontSize: 14,
-                        fontStyle: FontStyle.italic,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 40),
-                    // Loader
-                    SizedBox(
-                      width: 65,
-                      height: 65,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 5,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          const Color(0xFF00E5FF),
-                        ),
-                        backgroundColor: Colors.blueGrey.shade800,
-                      ),
-                    ),
-                  ],
+
+                SizedBox(height: size.height * 0.03),
+
+                // 🔵 App Name
+                Text(
+                  "READY KART",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.cyan,
+                    fontSize: titleFont,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                  ),
                 ),
-              ),
+
+                SizedBox(height: size.height * 0.02),
+
+                // 🛍️ Tagline
+                Text(
+                  "Shop smart, shop fast — you're always Ready with ReadyKart!",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: const Color(0xFF607D8B),
+                    fontSize: taglineFont,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+
+                SizedBox(height: size.height * 0.05),
+
+                // ⏳ Loading Indicator
+                const SizedBox(
+                  width: 55,
+                  height: 55,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 4,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      Color(0xFF263238),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }

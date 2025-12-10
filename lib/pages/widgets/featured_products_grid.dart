@@ -16,8 +16,6 @@ class FeaturedProductsGrid extends StatelessWidget {
         .collection('products')
         .where('isFeatured', isEqualTo: true);
 
-    final isWide = MediaQuery.of(context).size.width > 900;
-
     return AnimatedBuilder(
       animation: cartManager,
       builder: (context, _) {
@@ -26,33 +24,36 @@ class FeaturedProductsGrid extends StatelessWidget {
           builder: (context, snap) {
             if (!snap.hasData) {
               return const Center(
-                child: CircularProgressIndicator(color: Colors.cyanAccent),
+                child: CircularProgressIndicator(color: Colors.cyan),
               );
             }
 
             final docs = snap.data!.docs;
             if (docs.isEmpty) {
-              return const Center(
-                child: Text(
-                  "No featured products found",
-                  style: TextStyle(color: Colors.white70),
-                ),
-              );
+              return const Center(child: Text("No featured products found"));
             }
 
             return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Wrap(
-                spacing: 16,
-                runSpacing: 16,
-                alignment: isWide ? WrapAlignment.start : WrapAlignment.center,
-                children: docs.map((doc) {
-                  final d = doc.data() as Map<String, dynamic>;
-                  final id = doc.id;
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: docs.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  childAspectRatio: 0.7,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                ),
+                itemBuilder: (context, i) {
+                  final d = docs[i].data() as Map<String, dynamic>;
+                  final id = docs[i].id;
                   final img = d['imageUrl'] ?? '';
                   final title = d['name'] ?? '';
                   final price = d['price']?.toString() ?? '0';
                   final qty = d['quantity']?.toString() ?? '';
+
+                  // 🧮 Use `stock` field for availability
                   final stock =
                       int.tryParse(d['stock']?.toString() ?? '0') ?? 0;
                   final isOutOfStock = stock <= 0;
@@ -63,14 +64,13 @@ class FeaturedProductsGrid extends StatelessWidget {
                       : 0;
 
                   return _ProductCard(
-                    width: isWide ? 280 : double.infinity,
                     img: img,
                     title: title,
                     qty: qty,
                     price: price,
                     inCart: inCart,
                     cartQty: cartQty,
-                    availableStock: stock,
+                    availableStock: stock, // ✅ now uses stock
                     onAddToCart: () => cartManager.addToCart(id, d),
                     onRemoveFromCart: () => cartManager.removeFromCart(id),
                     onViewCart: () => _viewCart(context),
@@ -78,11 +78,11 @@ class FeaturedProductsGrid extends StatelessWidget {
                       context,
                       MaterialPageRoute(
                         builder: (_) =>
-                            ProductDetailsPage(product: d, productId: id),
+                            ProductDetailsPage(product: d, productId: ''),
                       ),
                     ),
                   );
-                }).toList(),
+                },
               ),
             );
           },
@@ -97,7 +97,6 @@ class FeaturedProductsGrid extends StatelessWidget {
 }
 
 class _ProductCard extends StatelessWidget {
-  final double width;
   final String img, title, qty, price;
   final bool inCart;
   final int cartQty;
@@ -108,7 +107,6 @@ class _ProductCard extends StatelessWidget {
   final VoidCallback onTapProduct;
 
   const _ProductCard({
-    required this.width,
     required this.img,
     required this.title,
     required this.qty,
@@ -129,45 +127,35 @@ class _ProductCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTapProduct,
       child: Container(
-        width: width,
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.05),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white24),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black12.withOpacity(0.1),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6)],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Product Image
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(12),
+            // 🖼 Product Image
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(12),
+                  ),
+                  image: img.isNotEmpty
+                      ? DecorationImage(
+                          image: CachedNetworkImageProvider(img),
+                          fit: BoxFit.cover,
+                        )
+                      : null,
+                  color: Colors.grey[200],
+                ),
               ),
-              child: img.isNotEmpty
-                  ? CachedNetworkImage(
-                      imageUrl: img,
-                      height: 160,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, __, ___) => Container(
-                        height: 160,
-                        color: Colors.grey[800],
-                        child: const Icon(Icons.image, color: Colors.white54),
-                      ),
-                    )
-                  : Container(height: 160, color: Colors.grey[800]),
             ),
 
-            // Product Details
+            // 🏷 Product Details
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -175,28 +163,24 @@ class _ProductCard extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    qty,
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    qty, // ✅ show actual quantity text like "1 kg"
+                    style: const TextStyle(color: Colors.black54, fontSize: 12),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   Text(
                     '₹$price',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: Colors.cyanAccent,
                       fontSize: 16,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
 
-                  // Add to Cart / Out of Stock / View Cart
+                  /// 🛒 Add to Cart / Out of Stock / View Cart
                   if (isOutOfStock)
                     Container(
                       alignment: Alignment.center,
@@ -218,25 +202,30 @@ class _ProductCard extends StatelessWidget {
                   else if (!inCart)
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.cyanAccent,
+                        backgroundColor: Colors.cyan,
                         minimumSize: const Size(double.infinity, 36),
                       ),
                       onPressed: onAddToCart,
                       child: const Text(
                         "Add to Cart",
-                        style: TextStyle(color: Colors.black),
+                        style: TextStyle(color: Colors.white),
                       ),
                     )
                   else
-                    TextButton(
-                      onPressed: onViewCart,
-                      child: const Text(
-                        "View Cart",
-                        style: TextStyle(
-                          color: Colors.cyanAccent,
-                          fontWeight: FontWeight.bold,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: FittedBox(
+                            child: TextButton(
+                              onPressed: onViewCart,
+                              child: const Text(
+                                "View Cart",
+                                style: TextStyle(color: Colors.cyan),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                 ],
               ),

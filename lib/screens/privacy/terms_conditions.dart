@@ -1,164 +1,212 @@
-import 'dart:html' as html;
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'dart:io';
 
-class RefundPolicyPage extends StatelessWidget {
-  const RefundPolicyPage({super.key});
+class TermsConditionsPage extends StatelessWidget {
+  const TermsConditionsPage({super.key});
 
-  void downloadRefundPolicy() {
+  // 📥 Save terms locally
+  Future<void> downloadTerms(BuildContext context) async {
     const content = '''
-Refund Policy - ReadyKart
+Terms & Conditions - ReadyKart
 
-We strive for customer satisfaction. If you're not satisfied, please check our refund terms:
+Welcome to ReadyKart. By using our services, you agree to comply with the following terms.
 
-1. Refund Eligibility
-Refunds apply only for damaged, incorrect, or missing items within 3 days of delivery.
+1. Account Responsibility
+You must provide valid details. Misuse may result in suspension.
 
-2. Refund Process
-Once approved, refunds are processed to your original payment method within 7 business days.
+2. Product Information
+We ensure accurate product details but are not liable for third-party errors.
 
-3. Cancellation Policy
-Orders can be cancelled before dispatch. Shipped orders cannot be cancelled.
+3. Payments & Refunds
+All transactions are processed securely. Refunds follow our refund policy.
 
-Contact us: support@readykart.com
+4. Intellectual Property
+All content, design, and branding belong to ReadyKart.
 ''';
-    final blob = html.Blob([content]);
-    final url = html.Url.createObjectUrlFromBlob(blob);
-    final anchor = html.AnchorElement(href: url)
-      ..setAttribute("download", "RefundPolicy.txt")
-      ..click();
-    html.Url.revokeObjectUrl(url);
+
+    try {
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File('${directory.path}/TermsConditions.txt');
+      await file.writeAsString(content);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text("Terms & Conditions file saved successfully!"),
+          backgroundColor: Colors.green.shade600,
+        ),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Error saving file: $e"),
+          backgroundColor: Colors.red.shade600,
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.of(context).size.width < 600;
+    final size = MediaQuery.of(context).size;
+
+    // 🔥 Responsive Text Sizes
+    double titleFont = size.width * 0.045; // Main title
+    titleFont = titleFont.clamp(22, 40);
+
+    double subTitleFont = size.width * 0.025;
+    subTitleFont = subTitleFont.clamp(15, 22);
+
+    double contentFont = size.width * 0.018;
+    contentFont = contentFont.clamp(13, 18);
+
+    double sectionTitleFont = size.width * 0.022;
+    sectionTitleFont = sectionTitleFont.clamp(16, 20);
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text("Refund Policy"),
-        backgroundColor: Colors.cyanAccent.withOpacity(0.2),
-        foregroundColor: Colors.cyanAccent,
-        elevation: 0,
-      ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF0A0F1C), Color(0xFF14233A)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+        title: Text(
+          "Terms & Conditions",
+          style: TextStyle(
+            color: const Color(0xFF263238),
+            fontWeight: FontWeight.w700,
+            fontSize: subTitleFont,
           ),
         ),
+        centerTitle: true,
+        backgroundColor: Colors.white,
+        elevation: 0.5,
+        iconTheme: const IconThemeData(color: Color(0xFF263238)),
+      ),
+
+      body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 800),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.05),
-                      borderRadius: BorderRadius.circular(15),
-                      border: Border.all(color: Colors.white24),
-                    ),
-                    child: const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Refund Policy",
-                          style: TextStyle(
-                            color: Colors.cyanAccent,
-                            fontSize: 26,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        SizedBox(height: 12),
-                        Text(
-                          "We aim for customer satisfaction. If you face any issue, refer to our refund terms below.",
-                          style: TextStyle(color: Colors.white70, fontSize: 15),
-                        ),
-                        SizedBox(height: 12),
-                        Text(
-                          "1. Refund Eligibility",
-                          style: TextStyle(
-                            color: Colors.cyanAccent,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          "Refunds are valid for defective or incorrect products reported within 3 days.",
-                          style: TextStyle(color: Colors.white70, fontSize: 15),
-                        ),
-                        SizedBox(height: 12),
-                        Text(
-                          "2. Refund Process",
-                          style: TextStyle(
-                            color: Colors.cyanAccent,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          "Once approved, refunds are processed back to your original payment method within 7 working days.",
-                          style: TextStyle(color: Colors.white70, fontSize: 15),
-                        ),
-                        SizedBox(height: 12),
-                        Text(
-                          "3. Cancellation Policy",
-                          style: TextStyle(
-                            color: Colors.cyanAccent,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          "Orders can be cancelled before shipment. Once shipped, cancellations are not accepted.",
-                          style: TextStyle(color: Colors.white70, fontSize: 15),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 25),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      ElevatedButton.icon(
-                        onPressed: downloadRefundPolicy,
-                        icon: const Icon(Icons.download),
-                        label: const Text("Download Policy"),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.cyanAccent,
-                          foregroundColor: Colors.black,
-                        ),
+            constraints: const BoxConstraints(
+              maxWidth: 750, // Desktop screens ke liye perfect width
+            ),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: size.width * 0.05,
+                vertical: 20,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // 🩵 Header Title
+                    Text(
+                      "Welcome to ReadyKart!",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: titleFont,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF263238),
                       ),
-                      const SizedBox(width: 16),
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          html.window.open(
-                            "mailto:support@readykart.com",
-                            "_blank",
-                          );
-                        },
-                        icon: const Icon(Icons.email, color: Colors.cyanAccent),
-                        label: const Text(
-                          "Contact Support",
-                          style: TextStyle(color: Colors.cyanAccent),
-                        ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    Text(
+                      "Please read our terms carefully before using the app.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: subTitleFont,
+                        color: const Color(0xFF607D8B),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 40),
-                  Center(
-                    child: Text(
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    // 📋 Terms Content
+                    _buildTermSection(
+                      title: "1. Account Responsibility",
+                      content:
+                      "You are responsible for providing accurate account details and all activity under your account.",
+                      size: size,
+                      titleFont: sectionTitleFont,
+                      contentFont: contentFont,
+                    ),
+
+                    _buildTermSection(
+                      title: "2. Product Information",
+                      content:
+                      "We ensure product information is accurate, but minor variations may occur due to updates or third-party data.",
+                      size: size,
+                      titleFont: sectionTitleFont,
+                      contentFont: contentFont,
+                    ),
+
+                    _buildTermSection(
+                      title: "3. Payments & Refunds",
+                      content:
+                      "Payments are processed securely. Refunds follow our policy and may take a few business days.",
+                      size: size,
+                      titleFont: sectionTitleFont,
+                      contentFont: contentFont,
+                    ),
+
+                    _buildTermSection(
+                      title: "4. Intellectual Property",
+                      content:
+                      "All content, branding, and assets belong to ReadyKart and cannot be reused without permission.",
+                      size: size,
+                      titleFont: sectionTitleFont,
+                      contentFont: contentFont,
+                    ),
+
+                    SizedBox(height: size.height * 0.06),
+
+                    // 🩶 Footer
+                    Text(
                       "© 2025 ReadyKart | All Rights Reserved",
-                      style: TextStyle(color: Colors.white.withOpacity(0.5)),
+                      style: TextStyle(
+                        color: const Color(0xFF90A4AE),
+                        fontSize: contentFont - 2,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  // 🧩 Responsive Section Builder
+  Widget _buildTermSection({
+    required String title,
+    required String content,
+    required Size size,
+    required double titleFont,
+    required double contentFont,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 25),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              color: const Color(0xFF263238),
+              fontWeight: FontWeight.w700,
+              fontSize: titleFont,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            content,
+            style: TextStyle(
+              color: const Color(0xFF455A64),
+              fontSize: contentFont,
+              height: 1.5,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -16,121 +16,92 @@ class CategoriesList extends StatelessWidget {
   Widget build(BuildContext context) {
     final col = FirebaseFirestore.instance.collection('categories');
 
+    print('🟢 CategoriesList build() called — listening to Firestore...');
+
     return SizedBox(
-      height: 120,
+      height: 110,
       child: StreamBuilder<QuerySnapshot>(
         stream: col.snapshots(),
         builder: (context, snap) {
           if (snap.connectionState == ConnectionState.waiting) {
+            print('⏳ Waiting for Firestore data...');
+          }
+
+          if (snap.hasError) {
+            print('❌ Firestore Error: ${snap.error}');
+          }
+
+          if (!snap.hasData) {
             return const Center(
               child: CircularProgressIndicator(color: Colors.cyanAccent),
             );
           }
 
-          if (!snap.hasData) {
-            return const Center(
-              child: Text(
-                "No categories found",
-                style: TextStyle(color: Colors.grey),
-              ),
+          final docs = snap.data!.docs;
+          print('✅ Firestore snapshot received: ${docs.length} categories');
+          for (var d in docs) {
+            final data = d.data() as Map<String, dynamic>;
+            print(
+              '📦 Category => ID: ${d.id}, Name: ${data['name']}, Icon: ${data['iconUrl']}',
             );
           }
 
-          final docs = snap.data!.docs;
-
           return ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             scrollDirection: Axis.horizontal,
             itemCount: docs.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 16),
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (context, i) {
-              final data = docs[i].data() as Map<String, dynamic>;
-              final name = data['name'] ?? '';
-              final iconUrl = data['iconUrl'] ?? '';
+              final d = docs[i].data() as Map<String, dynamic>;
+              final name = d['name'] ?? '';
+              final iconUrl = d['iconUrl'] ?? '';
               final isSelected = selectedId == docs[i].id;
 
-              return GestureDetector(
-                onTap: () => onCategorySelected(docs[i].id),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeOut,
-                  width: 80,
-                  decoration: BoxDecoration(
-                    gradient: isSelected
-                        ? const LinearGradient(
-                            colors: [Color(0xFF00BCD4), Color(0xFF006D77)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          )
-                        : null,
-                    color: isSelected ? null : Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.08),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
+              return Column(
+                children: [
+                  GestureDetector(
+                    onTap: () {
+                      print('👉 Category tapped: ${docs[i].id}');
+                      onCategorySelected(docs[i].id);
+                    },
+                    child: Container(
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        color: isSelected ? Colors.cyanAccent : Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(color: Colors.black12, blurRadius: 6),
+                        ],
                       ),
-                    ],
-                    border: Border.all(
-                      color: isSelected
-                          ? Colors.transparent
-                          : Colors.grey.shade200,
+                      child: Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: iconUrl.isNotEmpty
+                            ? CachedNetworkImage(
+                                imageUrl: iconUrl,
+                                fit: BoxFit.contain,
+                                errorWidget: (_, __, ___) =>
+                                    const Icon(Icons.error, color: Colors.red),
+                              )
+                            : const Icon(
+                                Icons.local_offer,
+                                color: Colors.cyanAccent,
+                              ),
+                      ),
                     ),
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        height: 44,
-                        width: 44,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.06),
-                              blurRadius: 6,
-                            ),
-                          ],
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(6.0),
-                          child: iconUrl.isNotEmpty
-                              ? CachedNetworkImage(
-                                  imageUrl: iconUrl,
-                                  fit: BoxFit.contain,
-                                  errorWidget: (_, __, ___) => const Icon(
-                                    Icons.error_outline,
-                                    color: Colors.redAccent,
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.local_offer_outlined,
-                                  color: Colors.cyanAccent,
-                                  size: 22,
-                                ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: isSelected
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                          color: isSelected
-                              ? Colors.white
-                              : const Color(0xFF1E2D47),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: 80,
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 12),
+                    ),
                   ),
-                ),
+                ],
               );
             },
           );
