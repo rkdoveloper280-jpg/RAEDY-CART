@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="/" />
+  <meta charset="UTF-8" />
+
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+  <script>
+    function openRazorpayCheckout(options) {
+      console.log("%c🟦 JS: openRazorpayCheckout CALLED", "color:#1e90ff;font-size:16px");
+
+      const rzp = new Razorpay(options);
+
+      // ----------------------------------------
+      // 1. SDK SUCCESS/EVENTS (Old Flow)
+      // ----------------------------------------
+      rzp.on("payment.success", function (resp) {
+        console.log("🟢 OLD SUCCESS EVENT => ", resp);
+
+        window.postMessage(
+          {
+            event: "rzp-success",
+            razorpay_payment_id: resp.razorpay_payment_id,
+            razorpay_order_id: resp.razorpay_order_id,
+            razorpay_signature: resp.razorpay_signature
+          },
+          "*"
+        );
+      });
+
+      rzp.on("payment.error", function (resp) {
+        console.log("🔴 OLD ERROR EVENT => ", resp);
+
+        window.postMessage(
+          {
+            event: "rzp-error",
+            message: resp.error.description
+          },
+          "*"
+        );
+      });
+
+      // ----------------------------------------
+      // 2. Razorpay V2 IFRAME EVENTS (Your case)
+      // ----------------------------------------
+      window.addEventListener(
+        "message",
+        function (msg) {
+          const data = msg.data;
+          if (!data || typeof data !== "object") return;
+
+          // 🔥 THIS IS YOUR SUCCESS EVENT
+          if (data.event === "complete" && data.data?.razorpay_payment_id) {
+            console.log("🟢 IFRAME COMPLETE EVENT => ", data);
+
+            window.postMessage(
+              {
+                event: "rzp-success",
+                razorpay_payment_id: data.data.razorpay_payment_id,
+                razorpay_order_id: data.data.razorpay_order_id,
+                razorpay_signature: data.data.razorpay_signature
+              },
+              "*"
+            );
+          }
+
+          if (data.event === "error") {
+            console.log("🔴 IFRAME ERROR EVENT => ", data);
+
+            window.postMessage(
+              {
+                event: "rzp-error",
+                message: data.data?.description || "Payment Failed"
+              },
+              "*"
+            );
+          }
+        },
+        false
+      );
+
+      console.log("%c🟡 Opening Razorpay popup...", "color:orange;font-size:15px");
+      rzp.open();
+    }
+  </script>
+</head>
+
+<body>
+<script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
